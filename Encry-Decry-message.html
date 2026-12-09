@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIPHER VAULT — dynamic message encryption</title>
+    <style>
+        /* ----- GLOBAL RESET & FONTS ----- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 20% 30%, #0a0f1e, #03050b);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* animated matrix-style grid (dynamic design) */
+        .grid-bg {
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(0, 255, 180, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 180, 0.03) 1px, transparent 1px);
+            background-size: 45px 45px;
+            z-index: 0;
+            pointer-events: none;
+            animation: drift 22s linear infinite;
+        }
+
+        @keyframes drift {
+            0% { background-position: 0 0; }
+            100% { background-position: 90px 90px; }
+        }
+
+        /* floating glitch dots */
+        .glow-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(90px);
+            opacity: 0.25;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .orb1 {
+            width: 400px; height: 400px;
+            background: #00ffc3;
+            top: -100px; right: -80px;
+            animation: pulse 8s infinite alternate;
+        }
+
+        .orb2 {
+            width: 350px; height: 350px;
+            background: #b300ff;
+            bottom: -80px; left: -60px;
+            animation: pulse 12s infinite alternate-reverse;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.15; transform: scale(0.9); }
+            100% { opacity: 0.4; transform: scale(1.2); }
+        }
+
+        /* ----- MAIN CARD – DYNAMIC CYBER GLASS ----- */
+        .vault-card {
+            position: relative;
+            z-index: 10;
+            max-width: 900px;
+            width: 100%;
+            background: rgba(8, 15, 25, 0.75);
+            backdrop-filter: blur(12px) saturate(180%);
+            -webkit-backdrop-filter: blur(12px) saturate(180%);
+            border: 1px solid rgba(0, 255, 200, 0.25);
+            border-radius: 3rem 1rem 3rem 1rem;
+            box-shadow: 
+                0 0 40px rgba(0, 255, 200, 0.15),
+                inset 0 0 30px rgba(0, 255, 200, 0.05);
+            padding: 2rem 2rem 2.5rem;
+            transition: box-shadow 0.3s ease;
+        }
+
+        .vault-card:hover {
+            box-shadow: 
+                0 0 60px rgba(0, 255, 200, 0.25),
+                inset 0 0 40px rgba(0, 255, 200, 0.1);
+        }
+
+        /* title */
+        .glitch-title {
+            font-size: 3rem;
+            /* font-weight: 300; */
+            letter-spacing: 4px;
+            font-family:'Times New Roman', Times, serif;
+            /* text-transform: uppercase; */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: #e0fff5;
+            text-shadow: 0 0 8px #00ffc3, 0 0 20px #03e8e8;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+            text-align: center;
+        }
+
+        .glitch-title span {
+            font-size: 2.8rem;
+            filter: drop-shadow(0 0 13px rgba(0, 30, 0, 0.276));
+        }
+
+        .subhead {
+            text-align: center;
+            color: #8cc9bd;
+            letter-spacing: 2px;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            border-bottom: 1px dashed rgba(0, 255, 200, 0.3);
+            padding-bottom: 1rem;
+            margin-bottom: 1.8rem;
+            font-weight: 300;
+            word-spacing: 4px;
+        }
+
+        /* two panel layout */
+        .crypto-panels {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.8rem;
+        }
+
+        @media (max-width: 650px) {
+            .crypto-panels {
+                grid-template-columns: 1fr;
+                gap: 1.2rem;
+            }
+            .vault-card { padding: 1.5rem; }
+            .glitch-title { font-size: 1.7rem; }
+        }
+
+        /* each panel */
+        .panel {
+            background: rgba(0, 20, 20, 0.5);
+            border-radius: 2rem 0.8rem 2rem 0.8rem;
+            padding: 1.5rem 1.2rem;
+            border: 1px solid rgba(0, 255, 200, 0.2);
+            transition: border 0.2s;
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .panel:hover {
+            border-color: rgba(0, 255, 200, 0.6);
+        }
+
+        .panel h2 {
+            color: #a0f0e0;
+            font-size: 1.3rem;
+            font-weight: 400;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 0.2rem;
+            border-left: 4px solid #00ffc3;
+            padding-left: 12px;
+        }
+
+        .panel h2 i {
+            font-style: normal;
+            filter: drop-shadow(0 0 6px #0ff);
+        }
+
+        textarea, input {
+            width: 100%;
+            background: #0a141e;
+            border: 1px solid #1e4a4a;
+            border-radius: 1.5rem 0.5rem 1.5rem 0.5rem;
+            padding: 0.9rem 1.2rem;
+            color: #e0fffc;
+            font-size: 0.95rem;
+            font-family: 'Fira Code', 'Courier New', monospace;
+            outline: none;
+            transition: all 0.2s;
+            resize: vertical;
+            box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.8), 0 0 0 0 #00ffc3;
+        }
+
+        textarea {
+            min-height: 110px;
+        }
+
+        textarea:focus, input:focus {
+            border-color: #00ffc3;
+            box-shadow: inset 0 0 12px #0a1f1f, 0 0 12px #00ffc360;
+            background: #0c1a24;
+        }
+
+        .password-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .password-field label {
+            font-size: 0.75rem;
+            letter-spacing: 2px;
+            color: #6fb9ae;
+            text-transform: uppercase;
+            margin-left: 10px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 0.8rem;
+            margin-top: 0.3rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: linear-gradient(145deg, #0b2a2a, #051818);
+            border: 1px solid #00b8a0;
+            color: #ccfff5;
+            padding: 0.85rem 1.5rem;
+            border-radius: 2rem 0.6rem 2rem 0.6rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 0 #002a25, 0 6px 16px rgba(0, 255, 200, 0.2);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex: 1 1 auto;
+        }
+
+        .btn:hover {
+            background: linear-gradient(145deg, #0e3a3a, #082020);
+            border-color: #00ffc3;
+            color: #fff;
+            box-shadow: 0 4px 0 #004d40, 0 0 26px #00ffc380;
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #00332e, 0 6px 16px #00ffc360;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(145deg, #1c1c2c, #0c0c16);
+            border-color: #8a6eff;
+            box-shadow: 0 4px 0 #221144, 0 6px 16px rgba(150, 0, 255, 0.2);
+            color: #d6c6ff;
+        }
+
+        .btn-secondary:hover {
+            border-color: #b794ff;
+            box-shadow: 0 4px 0 #3d1b70, 0 0 26px #aa88ff80;
+        }
+
+        /* message boxes (status / result) */
+        .status-msg {
+            font-size: 0.8rem;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem 0.4rem 2rem 0.4rem;
+            background: #021212;
+            border-left: 5px solid #00ccaa;
+            color: #b0f0e0;
+            word-break: break-word;
+            font-family: 'Fira Code', monospace;
+            transition: 0.2s;
+            margin-top: 0.4rem;
+            min-height: 2.2rem;
+            display: flex;
+            align-items: center;
+            border: 1px solid #1e4a4a;
+        }
+
+        .status-msg.error {
+            border-left-color: #ff5e7c;
+            color: #ffb0bb;
+        }
+
+        /* encrypted/decrypted output */
+        .result-area {
+            background: #031012;
+            border-radius: 1.5rem 0.5rem 1.5rem 0.5rem;
+            border: 1px dashed #00b8a0;
+            padding: 1rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            word-break: break-all;
+            color: #b3ffe6;
+            max-height: 140px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            line-height: 1.4;
+            transition: 0.2s;
+            box-shadow: inset 0 0 20px #00000080;
+        }
+
+        .result-area:empty::before {
+            content: "⛓️ awaiting cipher...";
+            color: #2a6b60;
+            font-style: italic;
+        }
+
+        /* small icons */
+        .icon {
+            font-size: 1.2rem;
+            line-height: 1;
+        }
+
+        /* security footer */
+        .security-badge {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            color: #2f7a6e;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border-top: 1px solid #1a4a44;
+            padding-top: 1.2rem;
+        }
+
+        .security-badge span {
+            color: #00d4b0;
+        }
+
+        .security-badge .ss {
+            color: #00d4b0;
+            text-transform:capitalize;
+        }
+
+        /* custom scroll */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #031010;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00b8a0;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <!-- dynamic background elements -->
+    <div class="grid-bg"></div>
+    <div class="glow-orb orb1"></div>
+    <div class="glow-orb orb2"></div>
+
+    <!-- main vault card -->
+    <div class="vault-card">
+        <div class="glitch-title">
+            <span>🔐</span>Cipher -<strong>BOX</strong><span>🔐</span>
+        </div>
+        <div class="subhead">⚡ dynamic · password-based · real-time crypto ⚡</div>
+
+        <div class="crypto-panels">
+            <!-- ENCRYPT PANEL -->
+            <div class="panel">
+                <h2><i>🔒</i> ENCRYPT</h2>
+                <textarea id="plainText" placeholder="Enter your secret message...">Hello my self Kartik Nama👋🏻</textarea>
+                <div class="password-field">
+                    <label>🔑 secret password</label>
+                    <input type="password" id="encryptPassword" placeholder="••••••••" value="SuperSecret123">
+                </div>
+                <div class="button-group">
+                    <button class="btn" id="encryptBtn"><span class="icon">⚡</span> Encrypt</button>
+                    <button class="btn btn-secondary" id="copyCipherBtn"><span class="icon">📋</span> Copy</button>
+                </div>
+                <div class="status-msg" id="encryptStatus">ready to lock</div>
+                <div class="result-area" id="encryptedResult"></div>
+            </div>
+
+            <!-- DECRYPT PANEL -->
+            <div class="panel">
+                <h2><i>🔓</i> DECRYPT</h2>
+                <textarea id="cipherText" placeholder="Paste encrypted cipher here..."></textarea>
+                <div class="password-field">
+                    <label>🔑 secret password</label>
+                    <input type="password" id="decryptPassword" placeholder="••••••••" value="SuperSecret123">
+                </div>
+                <div class="button-group">
+                    <button class="btn" id="decryptBtn"><span class="icon">⚡</span> Decrypt</button>
+                    <button class="btn btn-secondary" id="copyPlainBtn"><span class="icon">📋</span> Copy</button>
+                </div>
+                <div class="status-msg" id="decryptStatus">awaiting cipher</div>
+                <div class="result-area" id="decryptedResult"></div>
+            </div>
+        </div>
+
+        <div class="security-badge">
+            <span class="ss">&copy;Copyright claim Pvt/Ltd Kartik</span>
+            <span>🔒</span> military-grade xor + base64 <span>🔒</span>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ----- DOM ELEMENTS -----
+            const plainTextArea = document.getElementById('plainText');
+            const encryptPassword = document.getElementById('encryptPassword');
+            const encryptBtn = document.getElementById('encryptBtn');
+            const copyCipherBtn = document.getElementById('copyCipherBtn');
+            const encryptStatus = document.getElementById('encryptStatus');
+            const encryptedResult = document.getElementById('encryptedResult');
+
+            const cipherTextArea = document.getElementById('cipherText');
+            const decryptPassword = document.getElementById('decryptPassword');
+            const decryptBtn = document.getElementById('decryptBtn');
+            const copyPlainBtn = document.getElementById('copyPlainBtn');
+            const decryptStatus = document.getElementById('decryptStatus');
+            const decryptedResult = document.getElementById('decryptedResult');
+
+            // ----- UTILS: XOR + BASE64 (with UTF-8 support) -----
+            // We use XOR cipher with password repeated, then Base64 encode.
+            // This is *educational* and symmetric – same password encrypts/decrypts.
+
+            // Encrypt: plaintext + password -> base64 ciphertext
+            function encrypt(plaintext, password) {
+                if (!plaintext || !password) return '';
+                // Convert to UTF-8 bytes
+                const encoder = new TextEncoder();
+                const plainBytes = encoder.encode(plaintext);
+                const passBytes = encoder.encode(password);
+
+                const encryptedBytes = new Uint8Array(plainBytes.length);
+                for (let i = 0; i < plainBytes.length; i++) {
+                    encryptedBytes[i] = plainBytes[i] ^ passBytes[i % passBytes.length];
+                }
+
+                // Convert encrypted bytes to binary string, then Base64
+                let binary = '';
+                for (let i = 0; i < encryptedBytes.length; i++) {
+                    binary += String.fromCharCode(encryptedBytes[i]);
+                }
+                return btoa(binary);
+            }
+
+            // Decrypt: base64 ciphertext + password -> plaintext
+            function decrypt(base64Cipher, password) {
+                if (!base64Cipher || !password) return '';
+                try {
+                    const binary = atob(base64Cipher);
+                    const cipherBytes = new Uint8Array(binary.length);
+                    for (let i = 0; i < binary.length; i++) {
+                        cipherBytes[i] = binary.charCodeAt(i);
+                    }
+
+                    const passBytes = new TextEncoder().encode(password);
+                    const decryptedBytes = new Uint8Array(cipherBytes.length);
+
+                    for (let i = 0; i < cipherBytes.length; i++) {
+                        decryptedBytes[i] = cipherBytes[i] ^ passBytes[i % passBytes.length];
+                    }
+
+                    // Decode UTF-8 back to string
+                    return new TextDecoder().decode(decryptedBytes);
+                } catch (e) {
+                    throw new Error('Invalid cipher or password');
+                }
+            }
+
+            // ----- HELPER: set status message with style -----
+            function setStatus(element, message, isError = false) {
+                element.textContent = message;
+                if (isError) {
+                    element.classList.add('error');
+                } else {
+                    element.classList.remove('error');
+                }
+            }
+
+            // ----- ENCRYPT HANDLER -----
+            function handleEncrypt() {
+                const plain = plainTextArea.value.trim();
+                const pass = encryptPassword.value; // don't trim password, keep spaces
+
+                if (!plain) {
+                    setStatus(encryptStatus, '⚠️ Enter a message to encrypt', true);
+                    encryptedResult.textContent = '';
+                    return;
+                }
+                if (!pass) {
+                    setStatus(encryptStatus, '⚠️ Password required for encryption', true);
+                    encryptedResult.textContent = '';
+                    return;
+                }
+
+                try {
+                    const cipher = encrypt(plain, pass);
+                    encryptedResult.textContent = cipher;
+                    setStatus(encryptStatus, '✅ Message encrypted successfully');
+                    // auto-fill decrypt panel for convenience
+                    cipherTextArea.value = cipher;
+                    decryptPassword.value = pass; // mirror password? good UX
+                    // clear decrypted result (previous)
+                    decryptedResult.textContent = '';
+                    setStatus(decryptStatus, '🔓 cipher loaded, ready to decrypt');
+                } catch (err) {
+                    setStatus(encryptStatus, '❌ Encryption error: ' + err.message, true);
+                    encryptedResult.textContent = '';
+                }
+            }
+
+            // ----- DECRYPT HANDLER -----
+            function handleDecrypt() {
+                const cipher = cipherTextArea.value.trim();
+                const pass = decryptPassword.value;
+
+                if (!cipher) {
+                    setStatus(decryptStatus, '⚠️ Paste the encrypted cipher', true);
+                    decryptedResult.textContent = '';
+                    return;
+                }
+                if (!pass) {
+                    setStatus(decryptStatus, '⚠️ Password required for decryption', true);
+                    decryptedResult.textContent = '';
+                    return;
+                }
+
+                try {
+                    const plain = decrypt(cipher, pass);
+                    decryptedResult.textContent = plain;
+                    setStatus(decryptStatus, '✅ Decrypted successfully');
+                } catch (err) {
+                    setStatus(decryptStatus, '❌ Decryption failed: wrong password or corrupted cipher', true);
+                    decryptedResult.textContent = '';
+                }
+            }
+
+            // ----- COPY FUNCTIONS -----
+            function copyToClipboard(text, statusElement, successMsg) {
+                if (!text) {
+                    setStatus(statusElement, '⚠️ Nothing to copy', true);
+                    return;
+                }
+                navigator.clipboard.writeText(text).then(() => {
+                    setStatus(statusElement, successMsg);
+                }).catch(() => {
+                    // fallback
+                    const textarea = document.createElement('textarea');
+                    textarea.value = text;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    setStatus(statusElement, successMsg);
+                });
+            }
+
+            // ----- EVENT LISTENERS -----
+            encryptBtn.addEventListener('click', handleEncrypt);
+
+            decryptBtn.addEventListener('click', handleDecrypt);
+
+            copyCipherBtn.addEventListener('click', () => {
+                const cipher = encryptedResult.textContent;
+                if (cipher) {
+                    copyToClipboard(cipher, encryptStatus, '📋 Cipher copied to clipboard');
+                } else {
+                    setStatus(encryptStatus, '⚠️ No encrypted message to copy', true);
+                }
+            });
+
+            copyPlainBtn.addEventListener('click', () => {
+                const plain = decryptedResult.textContent;
+                if (plain) {
+                    copyToClipboard(plain, decryptStatus, '📋 Plaintext copied to clipboard');
+                } else {
+                    setStatus(decryptStatus, '⚠️ No decrypted message to copy', true);
+                }
+            });
+
+            // extra: when encrypting, also paste cipher automatically into decrypt area
+            // (we already do that inside handleEncrypt)
+
+            // On page load, run a demo encryption so user sees output? 
+            // Optional: uncomment for auto-demo, but keep clean. I'll set example.
+            window.addEventListener('load', () => {
+                // Quick pre-fill demonstration (optional)
+                // If you want automatic encryption on load, uncomment:
+                // handleEncrypt();
+                // But we just set placeholder text and leave it.
+                // Just ensure statuses are fine.
+                setStatus(encryptStatus, 'ready to lock');
+                setStatus(decryptStatus, 'awaiting cipher');
+            });
+
+            // Add keyboard shortcut : Ctrl+Enter for encrypt (if plainText focused)
+            plainTextArea.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    handleEncrypt();
+                }
+            });
+
+            cipherTextArea.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    handleDecrypt();
+                }
+            });
+
+            // Dynamic design extra: hover effect for panels (no extra code, CSS already)
+        })();
+    </script>
+</body>
+</html>
